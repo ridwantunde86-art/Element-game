@@ -1,0 +1,606 @@
+
+<!DOCTYPE html>
+<html lang="en">
+    <div id="rules">
+    <h1 onclick="toggleRules()">📘 Digital Game Rules ▲</h1>
+     <h1>Element Categorization Game (2 Players)</h1>
+    <div class="rules-box" id="rules-box">
+      <p>Players take turns. On your turn, choose <strong>3 element cards</strong> to make a set, then pick the <strong>category</strong> you think they belong to. You can <em>deselect</em> a card by clicking on it.</p>
+      <p>Click <strong>"Check"</strong> to see if you're correct:</p>
+      <ul>
+        <li>✅ <strong>If you're right</strong>, you keep the 3 element cards.</li>
+        <li>❌ <strong>If you're wrong</strong>, the cards go back to the pool.</li>
+      </ul>
+      <p>♻️ Category cards are <strong>not kept</strong> and can be reused at any time.</p>
+      <p>Keep playing until all element cards are used or no more valid sets can be made.<br>
+      🏆 The player with the most cards at the end wins!</p>
+    </div>
+<head>
+  <meta charset="UTF-8">
+  <title>Element Categorization Game (2 Players)</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      margin: 20px;
+      background: linear-gradient(to bottom, #e0f7fa, #b2ebf2);
+      color: #333;
+    }
+    h1 {
+      text-align: center;
+      color: #006064;
+      text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+    }
+    p {
+      text-align: center;
+      max-width: 800px;
+      margin: 0 auto 20px;
+      font-size: 1.1em;
+    }
+    #game-info {
+      text-align: center;
+      font-size: 1.2em;
+      font-weight: bold;
+      color: #006064;
+      margin-bottom: 20px;
+    }
+    #game-info span {
+      margin: 0 20px;
+    }
+    #pool, #categories-pool {
+      margin-bottom: 20px;
+      padding: 15px;
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+    #categories-pool h3 {
+      margin: 0 0 10px;
+      font-size: 1.3em;
+      color: #006064;
+      text-transform: uppercase;
+    }
+    #elements-pool, #categories-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .element, .category {
+      padding: 5px 10px;
+      margin: 5px;
+      border: 2px solid transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      user-select: none;
+      font-weight: bold;
+      transition: transform 0.2s;
+      text-align: center;
+    }
+    .element:hover, .category:hover {
+      transform: scale(1.05);
+    }
+    .element.selected, .category.selected {
+      transform: scale(1.3);
+    }
+    .element {
+      color: #fff;
+      min-width: 60px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .element .mass {
+      font-size: 0.8em;
+      margin-bottom: 2px;
+    }
+    .element .symbol {
+      font-size: 1.2em;
+    }
+    .element .atomic {
+      font-size: 0.8em;
+      margin-top: 2px;
+    }
+    .category {
+      color: #fff;
+      padding: 10px 15px;
+      border: 2px solid #ffd700;
+    }
+    .dropzone {
+      min-width: 80px;
+      min-height: 40px;
+      border: 2px dashed #006064;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.8);
+      cursor: pointer;
+    }
+    .dropzone:hover {
+      border-color: #ff6f61;
+      background: rgba(255, 111, 97, 0.1);
+    }
+    table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: 100%;
+      max-width: 1000px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+      overflow: hidden;
+    }
+    th, td {
+      border: 1px solid #b0bec5;
+      padding: 12px;
+      text-align: center;
+      font-size: 1em;
+    }
+    th {
+      background: linear-gradient(to bottom, #006064, #00838f);
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    tr:nth-child(even) {
+      background: #f4faff;
+    }
+    tr:nth-child(odd) {
+      background: #ffffff;
+    }
+    .check-btn {
+      padding: 8px 16px;
+      background: #00838f;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .check-btn:hover {
+      background: #006064;
+    }
+    .check-btn:disabled {
+      background: #b0bec5;
+      cursor: not-allowed;
+    }
+    .status {
+      font-weight: bold;
+      font-size: 1.1em;
+      display: block;
+      margin-top: 5px;
+    }
+    .sn {
+      font-weight: bold;
+      color: #006064;
+    }
+    #tooltip {
+      position: absolute;
+      background: #006064;
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 4px;
+      font-size: 0.9em;
+      pointer-events: none;
+      display: none;
+      z-index: 1000;
+    }
+    .locked {
+      cursor: default !important;
+    }
+    /* Added: ensure scores are on separate lines */
+    #player1-score, #player2-score {
+      display: block;
+      margin: 6px 20px;
+    }
+    /* Optional winner banner */
+    #winner-banner {
+      margin: 12px auto;
+      max-width: 1000px;
+      padding: 12px 16px;
+      background: #fff3cd;
+      border: 1px solid #ffeeba;
+      border-radius: 10px;
+      color: #856404;
+      text-align: center;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-info">
+    <span id="player-turn">Player 1 is your turn</span>
+    <span id="player1-score">Player 1: 0</span>
+    <span id="player2-score">Player 2: 0</span>
+  </div>
+  
+  <div id="pool">
+    <h2>Elements Pool</h2>
+    <div id="elements-pool"></div>
+  </div>
+  
+  <div id="categories-pool">
+    <h3>CATEGORIES</h3>
+    <div id="categories-list"></div>
+  </div>
+  
+  <table id="groups-table">
+    <thead>
+      <tr>
+        <th>Players</th>
+        <th>Element 1</th>
+        <th>Element 2</th>
+        <th>Element 3</th>
+        <th>Categories</th>
+        <th>Action / Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="sn">Player 1</td>
+        <td><div class="dropzone elem"></div></td>
+        <td><div class="dropzone elem"></div></td>
+        <td><div class="dropzone elem"></div></td>
+        <td><div class="dropzone cat"></div></td>
+        <td><button class="check-btn">Check</button> <span class="status"></span></td>
+      </tr>
+      <tr>
+        <td class="sn">Player 2</td>
+        <td><div class="dropzone elem"></div></td>
+        <td><div class="dropzone elem"></div></td>
+        <td><div class="dropzone elem"></div></td>
+        <td><div class="dropzone cat"></div></td>
+        <td><button class="check-btn">Check</button> <span class="status"></span></td>
+      </tr>
+    </tbody>
+  </table>
+  <div id="tooltip"></div>
+
+  <!-- Reset button moved to bottom -->
+  <div style="text-align:center; margin-top: 20px;">
+    <button id="reset-btn" class="check-btn">Reset</button>
+  </div>
+
+  <script>
+    /* === DATA === */
+    const elementData = {
+      'H': { name: 'Hydrogen', atomic: 1, mass: 1.01 },
+      'He': { name: 'Helium', atomic: 2, mass: 4.00 },
+      'B': { name: 'Boron', atomic: 5, mass: 10.81 },
+      'C': { name: 'Carbon', atomic: 6, mass: 12.01 },
+      'Li': { name: 'Lithium', atomic: 3, mass: 6.94 },
+      'Be': { name: 'Beryllium', atomic: 4, mass: 9.01 },
+      'N': { name: 'Nitrogen', atomic: 7, mass: 14.01 },
+      'O': { name: 'Oxygen', atomic: 8, mass: 16.00 },
+      'F': { name: 'Fluorine', atomic: 9, mass: 19.00 },
+      'Ne': { name: 'Neon', atomic: 10, mass: 20.18 },
+      'Al': { name: 'Aluminum', atomic: 13, mass: 26.98 },
+      'Si': { name: 'Silicon', atomic: 14, mass: 28.09 },
+      'Na': { name: 'Sodium', atomic: 11, mass: 22.99 },
+      'Mg': { name: 'Magnesium', atomic: 12, mass: 24.31 },
+      'P': { name: 'Phosphorus', atomic: 15, mass: 30.97 },
+      'S': { name: 'Sulfur', atomic: 16, mass: 32.06 },
+      'Cl': { name: 'Chlorine', atomic: 17, mass: 35.45 },
+      'Ar': { name: 'Argon', atomic: 18, mass: 39.95 },
+      'Sc': { name: 'Scandium', atomic: 21, mass: 44.96 },
+      'Mn': { name: 'Manganese', atomic: 25, mass: 54.94 },
+      'K': { name: 'Potassium', atomic: 19, mass: 39.10 },
+      'Ca': { name: 'Calcium', atomic: 20, mass: 40.08 },
+      'Fe': { name: 'Iron', atomic: 26, mass: 55.85 },
+      'Cu': { name: 'Copper', atomic: 29, mass: 63.55 },
+      'Ga': { name: 'Gallium', atomic: 31, mass: 69.72 },
+      'Ge': { name: 'Germanium', atomic: 32, mass: 72.63 },
+      'Br': { name: 'Bromine', atomic: 35, mass: 79.90 },
+      'Kr': { name: 'Krypton', atomic: 36, mass: 83.80 },
+      'As': { name: 'Arsenic', atomic: 33, mass: 74.92 },
+      'Se': { name: 'Selenium', atomic: 34, mass: 78.97 },
+      'Rb': { name: 'Rubidium', atomic: 37, mass: 85.47 },
+      'Sr': { name: 'Strontium', atomic: 38, mass: 87.62 },
+      'In': { name: 'Indium', atomic: 49, mass: 114.82 },
+      'Sn': { name: 'Tin', atomic: 50, mass: 118.71 },
+      'I': { name: 'Iodine', atomic: 53, mass: 126.90 },
+      'Hg': { name: 'Mercury', atomic: 80, mass: 200.59 },
+      'Sb': { name: 'Antimony', atomic: 51, mass: 121.76 },
+      'Te': { name: 'Tellurium', atomic: 52, mass: 127.60 }
+    };
+    const categoriesList = ['Non Metal', 'Metal', 'Noble Gases', 'Gases', 'Metalloids', 'Halogens', 'Solid', 'Liquids', 'Alkaline Metal', 'Alkaline Earth Metals'];
+    const categoryColors = {
+      'Non Metal': '#ff6f61',
+      'Metal': '#4caf50',
+      'Noble Gases': '#ab47bc',
+      'Gases': '#42a5f5',
+      'Metalloids': '#ffca28',
+      'Halogens': '#ef5350',
+      'Solid': '#78909c',
+      'Liquids': '#26c6da',
+      'Alkaline Metal': '#d81b60',
+      'Alkaline Earth Metals': '#66bb6a'
+    };
+    const categoryMembers = {
+      'Non Metal': ['H', 'C', 'N', 'O', 'F', 'P', 'S', 'Cl', 'Br', 'I', 'Se', 'He', 'Ne', 'Ar', 'Kr'],
+      'Metal': ['Li', 'Be', 'Na', 'Mg', 'Al', 'K', 'Ca', 'Sc', 'Mn', 'Fe', 'Cu', 'Ga', 'Rb', 'Sr', 'In', 'Sn', 'Hg'],
+      'Noble Gases': ['He', 'Ne', 'Ar', 'Kr'],
+      'Gases': ['H', 'He', 'N', 'O', 'F', 'Ne', 'Cl', 'Ar', 'Kr'],
+      'Metalloids': ['B', 'Si', 'Ge', 'As', 'Sb', 'Te'],
+      'Halogens': ['F', 'Cl', 'Br', 'I'],
+      'Solid': ['B', 'C', 'Li', 'Be', 'Na', 'Mg', 'Al', 'Si', 'P', 'S', 'Sc', 'Mn', 'K', 'Ca', 'Fe', 'Cu', 'Ga', 'Ge', 'As', 'Se', 'Rb', 'Sr', 'In', 'Sn', 'I', 'Sb', 'Te'],
+      'Liquids': ['Br', 'Hg'],
+      'Alkaline Metal': ['Li', 'Na', 'K', 'Rb'],
+      'Alkaline Earth Metals': ['Be', 'Mg', 'Ca', 'Sr']
+    };
+
+    function getRandomColor() {
+      const letters = '0123456789ABCDEF';
+      let color = '#';
+      for (let i = 0; i < 6; i++) color += letters[Math.floor(Math.random() * 16)];
+      return color;
+    }
+
+    function createElement(el) {
+      const div = document.createElement('div');
+      div.className = 'element';
+      div.innerHTML = `<span class="mass">${elementData[el].mass}</span><span class="symbol">${el}</span><span class="atomic">${elementData[el].atomic}</span>`;
+      div.dataset.id = `elem-${el}`;
+      div.dataset.type = 'element';
+      div.style.backgroundColor = getRandomColor();
+      div.addEventListener('click', () => handleItemClick(div, `${el} - ${elementData[el].name}`));
+      return div;
+    }
+
+    function createCategory(cat) {
+      const div = document.createElement('div');
+      div.className = 'category';
+      div.textContent = cat;
+      div.dataset.id = `cat-${cat}`;
+      div.dataset.type = 'category';
+      div.style.backgroundColor = categoryColors[cat];
+      div.addEventListener('click', () => handleItemClick(div, cat));
+      return div;
+    }
+
+    // --- Game State ---
+    let currentPlayer = 1;
+    let player1Score = 0;
+    let player2Score = 0;
+    const playerTurnDisplay = document.getElementById('player-turn');
+    const player1ScoreDisplay = document.getElementById('player1-score');
+    const player2ScoreDisplay = document.getElementById('player2-score');
+    let rowStatus = ['', ''];
+
+    // Fill pools
+    Object.keys(elementData).forEach(el => document.getElementById('elements-pool').appendChild(createElement(el)));
+    categoriesList.forEach(cat => document.getElementById('categories-list').appendChild(createCategory(cat)));
+
+    // Tooltip
+    const tooltip = document.getElementById('tooltip');
+    document.addEventListener('mousemove', e => {
+      if (tooltip.style.display === 'block') {
+        tooltip.style.left = `${e.clientX + 10}px`;
+        tooltip.style.top = `${e.clientY + 10}px`;
+      }
+    });
+
+    let selectedItem = null;
+    function handleItemClick(item, label) {
+      if (item.classList.contains('locked')) return;
+      if (item.parentElement.classList.contains('dropzone')) {
+        if (!item.parentElement.closest('tr').querySelector('.check-btn').disabled) {
+          if (item.dataset.type === 'element') document.getElementById('elements-pool').appendChild(item);
+          else document.getElementById('categories-list').appendChild(item);
+          item.classList.remove('selected');
+          tooltip.style.display = 'none';
+          return;
+        }
+      }
+      if (selectedItem) selectedItem.classList.remove('selected');
+      if (selectedItem && selectedItem.dataset.id === item.dataset.id) {
+        selectedItem = null;
+        tooltip.style.display = 'none';
+      } else {
+        selectedItem = item;
+        selectedItem.classList.add('selected');
+        if (item.dataset.type === 'element') {
+          tooltip.textContent = label;
+          tooltip.style.display = 'block';
+        } else {
+          tooltip.style.display = 'none';
+        }
+      }
+    }
+
+    // Dropzones
+    const rows = document.querySelectorAll('#groups-table tbody tr');
+    let currentRowIndex = 0;
+    function updateDropzonesAvailability() {
+      rows.forEach((row, index) => {
+        const dropzones = row.querySelectorAll('.dropzone');
+        const checkBtn = row.querySelector('.check-btn');
+        if (index === currentRowIndex) {
+          dropzones.forEach(dz => dz.style.pointerEvents = 'auto');
+          if (checkBtn) checkBtn.disabled = false;
+        } else {
+          dropzones.forEach(dz => dz.style.pointerEvents = 'none');
+          if (checkBtn) checkBtn.disabled = true;
+        }
+      });
+    }
+    updateDropzonesAvailability();
+
+    document.querySelectorAll('#groups-table .dropzone').forEach(dz => {
+      dz.addEventListener('click', () => {
+        if (selectedItem && !dz.firstChild && dz.closest('tr').rowIndex - 1 === currentRowIndex) {
+          const expectedType = dz.classList.contains('elem') ? 'element' : 'category';
+          if (selectedItem.dataset.type === expectedType) {
+            dz.appendChild(selectedItem);
+            selectedItem.classList.remove('selected');
+            selectedItem.style.border = '2px solid #006064';
+            tooltip.style.display = 'none';
+            selectedItem = null;
+          }
+        }
+      });
+    });
+
+    // === Winner & Reset helpers ===
+    function endGameWithWinner() {
+      let message = '';
+      if (player1Score > player2Score) {
+        message = `🎉 Congratulations, Player 1! Outstanding play with ${player1Score} points! 🏆`;
+      } else if (player2Score > player1Score) {
+        message = `🎉 Congratulations, Player 2! Outstanding play with ${player2Score} points! 🏆`;
+      } else {
+        message = `🤝 It's a tie! Both players shine with ${player1Score} points each!`;
+      }
+      // Show banner and alert
+      const banner = document.createElement('div');
+      banner.id = 'winner-banner';
+      banner.textContent = message;
+      document.body.insertBefore(banner, document.body.firstChild.nextSibling);
+      alert(message);
+      // Disable further interactions
+      document.querySelectorAll('#groups-table .check-btn').forEach(btn => btn.disabled = true);
+      document.querySelectorAll('#groups-table .dropzone').forEach(dz => dz.style.pointerEvents = 'none');
+      const playerTurnDisplay = document.getElementById('player-turn');
+      playerTurnDisplay.textContent = message;
+    }
+
+    function checkWinnerCondition() {
+      const remaining = document.querySelectorAll('#elements-pool .element').length;
+      if (remaining <= 4) {
+        endGameWithWinner();
+      }
+    }
+
+    function resetGame() { location.reload(); }
+    document.getElementById('reset-btn').addEventListener('click', resetGame);
+
+    // --- Check buttons ---
+    const checkBtns = document.querySelectorAll('.check-btn');
+    checkBtns.forEach(btn => {
+      if (btn.id === 'reset-btn') return; // skip reset
+      btn.addEventListener('click', () => {
+        const row = btn.closest('tr');
+        if (row.rowIndex - 1 !== currentRowIndex) return;
+        const dzs = row.querySelectorAll('.dropzone');
+        const elems = [];
+        let cat = null;
+        let catElement = null;
+        dzs.forEach((dz, i) => {
+          const child = dz.firstChild;
+          if (child) {
+            if (i < 3) {
+              const symbol = child.querySelector('.symbol')?.textContent || child.textContent;
+              elems.push(symbol);
+            } else {
+              cat = child.textContent;
+              catElement = child;
+            }
+          }
+        });
+        const status = row.querySelector('.status');
+        if (catElement) {
+          const newCat = createCategory(cat);
+          document.getElementById('categories-list').appendChild(newCat);
+          catElement.remove();
+        }
+        if (elems.length !== 3 || !cat) {
+          status.textContent = 'Incomplete';
+          status.style.color = 'orange';
+          rowStatus[row.rowIndex - 1] = 'incomplete';
+          dzs.forEach((dz, i) => {
+            if (i < 3 && dz.firstChild) {
+              dz.firstChild.classList.add('locked');
+              dz.firstChild.style.border = '2px solid #006064';
+            }
+          });
+        } else {
+          const members = categoryMembers[cat];
+          if (!members) {
+            status.textContent = 'Wrong';
+            status.style.color = 'red';
+            rowStatus[row.rowIndex - 1] = 'incorrect';
+            dzs.forEach((dz, i) => {
+              if (i < 3 && dz.firstChild) {
+                const symbol = dz.firstChild.querySelector('.symbol')?.textContent;
+                if (symbol && elementData[symbol]) {
+                  const newElem = createElement(symbol);
+                  document.getElementById('elements-pool').appendChild(newElem);
+                }
+                dz.firstChild.remove();
+              }
+            });
+          } else {
+            const isCorrect = elems.every(el => members.includes(el));
+            if (isCorrect) {
+              status.textContent = 'Correct!';
+              status.style.color = 'green';
+              rowStatus[row.rowIndex - 1] = 'correct';
+              dzs.forEach((dz, i) => {
+                if (i < 3 && dz.firstChild) {
+                  dz.firstChild.style.border = '2px solid green';
+                  dz.firstChild.classList.add('locked');
+                }
+              });
+              if (currentPlayer === 1) {
+                player1Score += 3;
+                player1ScoreDisplay.textContent = `Player 1: ${player1Score}`;
+              } else {
+                player2Score += 3;
+                player2ScoreDisplay.textContent = `Player 2: ${player2Score}`;
+              }
+            } else {
+              status.textContent = 'Wrong';
+              status.style.color = 'red';
+              rowStatus[row.rowIndex - 1] = 'incorrect';
+              dzs.forEach((dz, i) => {
+                if (i < 3 && dz.firstChild) {
+                  const symbol = dz.firstChild.querySelector('.symbol')?.textContent;
+                  if (symbol && elementData[symbol]) {
+                    const newElem = createElement(symbol);
+                    document.getElementById('elements-pool').appendChild(newElem);
+                  }
+                  dz.firstChild.remove();
+                }
+              });
+            }
+          }
+        }
+        btn.disabled = true;
+        currentPlayer = currentPlayer === 1 ? 2 : 1;
+        playerTurnDisplay.textContent = `Player ${currentPlayer} is your turn`;
+        currentRowIndex++;
+        if (currentRowIndex < rows.length) {
+          updateDropzonesAvailability();
+        } else {
+          // Prepare next round: clear rows appropriately, reset rowStatus, and set back to Player 1
+          rows.forEach(row => {
+            const dropzones = row.querySelectorAll('.dropzone');
+            const status = row.querySelector('.status');
+            const currentRowStatus = rowStatus[row.rowIndex - 1];
+            dropzones.forEach((dz, i) => {
+              if (dz.firstChild && i < 3) {
+                if (currentRowStatus !== 'correct') {
+                  const symbol = dz.firstChild.querySelector('.symbol')?.textContent;
+                  if (symbol && elementData[symbol]) {
+                    const newElem = createElement(symbol);
+                    document.getElementById('elements-pool').appendChild(newElem);
+                  }
+                }
+                dz.firstChild.remove();
+              }
+            });
+            status.textContent = '';
+            rowStatus[row.rowIndex - 1] = '';
+          });
+          currentPlayer = 1;
+          currentRowIndex = 0;
+          playerTurnDisplay.textContent = `Player ${currentPlayer} is your turn`;
+          updateDropzonesAvailability();
+        }
+        // Check for end-game after all state updates
+        checkWinnerCondition();
+      });
+    });
+  </script>
+</body>
+</html>
